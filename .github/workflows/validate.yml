@@ -37,6 +37,6 @@ jobs:
         run: |
           uv venv --python ${{ matrix.python-version }}
           uv pip install pytest pytest-homeassistant-custom-component aiohttp
-          .venv/bin/python -c "import json, pathlib, homeassistant; base = pathlib.Path(homeassistant.__file__).parent / 'components'; reqs = [r for comp in ('conversation', 'ai_task', 'intent') for r in json.loads((base / comp / 'manifest.json').read_text()).get('requirements', [])]; print('\n'.join(reqs))" > /tmp/ha-reqs.txt
+          .venv/bin/python -c "import json, pathlib, homeassistant; base = pathlib.Path(homeassistant.__file__).parent / 'components'; reqs = [r for comp in ('conversation', 'ai_task', 'intent', 'camera', 'image', 'media_source') for r in json.loads((base / comp / 'manifest.json').read_text()).get('requirements', [])]; print('\n'.join(reqs))" > /tmp/ha-reqs.txt
           if [ -s /tmp/ha-reqs.txt ]; then uv pip install -r /tmp/ha-reqs.txt; fi
           .venv/bin/pytest
