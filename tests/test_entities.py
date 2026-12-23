@@ -178,8 +178,9 @@ async def test_conversation_and_ai_task_entities(
         entity_id=task_id,
         instructions="A cat",
     )
-    assert img_res.image_data == png_bytes
-    assert img_res.mime_type == "image/png"
+    assert isinstance(img_res, dict)
+    assert img_res["mime_type"] == "image/png"
+    assert img_res.get("media_source_id")
 
     # Corrupted base64 raises HomeAssistantError
     aioclient_mock.clear_requests()
