@@ -1,49 +1,44 @@
 rules:
+  # Bronze
   action-setup:
     status: exempt
-    comment: Integration exposes a conversation entity without custom service actions.
-  appropriate-polling:
-    status: exempt
-    comment: On-demand conversation requests only; no background polling coordinator.
-  brands:
-    status: todo
-    comment: Add custom_components/agy_assist/brand/ PNG assets before HACS default submission.
-  common-modules:
-    status: done
-  config-flow-test-coverage:
-    status: done
-  config-flow:
-    status: done
-  dependency-transparency:
-    status: done
+    comment: Integration exposes standard conversation and ai_task entities without custom domain actions.
+  appropriate-polling: done
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency: done
   docs-actions:
     status: exempt
-    comment: No custom service actions.
-  docs-high-level-description:
-    status: done
-  docs-installation-instructions:
-    status: done
-  docs-removal-instructions:
-    status: done
-  docs-use-cases:
-    status: done
-  has-entity-name:
-    status: done
-  log-when-unavailable:
-    status: done
-  parallel-updates:
+    comment: Uses standard Home Assistant conversation and ai_task actions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup:
     status: exempt
-    comment: Conversation entities handle requests concurrently via aiohttp.
-  reauthentication-flow:
-    status: todo
-    comment: Reauth flow can be added if bridge token rotation is needed.
-  runtime-data:
-    status: exempt
-    comment: ConfigEntry data and options are read directly by the conversation entity.
-  test-before-configure:
-    status: done
+    comment: CoordinatorEntity manages coordinator subscriptions.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
   test-before-setup:
     status: exempt
-    comment: Bridge may be offline when PC is asleep during HA startup; errors are handled per request.
-  unique-config-entry:
-    status: done
+    comment: Bridge may be offline when PC is asleep during HA startup; health binary_sensor tracks connectivity cleanly.
+  unique-config-entry: done
+
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+
+  # Gold (partial)
+  diagnostics: done
+  reconfiguration-flow: done

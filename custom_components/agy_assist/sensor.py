@@ -14,13 +14,15 @@ from homeassistant.components.sensor import (
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import AgyAssistConfigEntry
-from .const import DOMAIN, SUBENTRY_TYPE_PROFILE
+from .const import SUBENTRY_TYPE_PROFILE
 from .coordinator import AgyAssistCoordinator, ProfileStats
+from .entity import build_device_info
+
+PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -33,21 +35,21 @@ class AgySensorDescription(SensorEntityDescription):
 SENSORS: tuple[AgySensorDescription, ...] = (
     AgySensorDescription(
         key="requests_total",
-        name="Requests",
+        translation_key="requests_total",
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda stats: stats.requests_total,
     ),
     AgySensorDescription(
         key="errors_total",
-        name="Errors",
+        translation_key="errors_total",
         state_class=SensorStateClass.TOTAL_INCREASING,
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda stats: stats.errors_total,
     ),
     AgySensorDescription(
         key="last_latency_ms",
-        name="Last response time",
+        translation_key="last_latency_ms",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MILLISECONDS,
         state_class=SensorStateClass.MEASUREMENT,
@@ -109,20 +111,10 @@ class AgyDiagnosticSensor(CoordinatorEntity[AgyAssistCoordinator], SensorEntity)
             self._attr_unique_id = (
                 f"{entry.entry_id}_{subentry.subentry_id}_{description.key}"
             )
-            device_name = subentry.title
-            identifier = f"{entry.entry_id}_{subentry.subentry_id}"
         else:
             self._attr_unique_id = f"{entry.entry_id}_{description.key}"
-            device_name = entry.title
-            identifier = entry.entry_id
 
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, identifier)},
-            name=device_name,
-            manufacturer="Google Antigravity",
-            model="Assist Bridge",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = build_device_info(entry, subentry)
 
     @property
     def native_value(self) -> int | None:

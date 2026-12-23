@@ -28,10 +28,10 @@
       },
       "reconfigure": {
         "title": "Konfigurasi Semula Jambatan Antigravity",
-        "description": "Kemas kini URL Jambatan atau token Bearer.",
+        "description": "Kemas kini URL Jambatan atau token Bearer. Biarkan Token Bearer kosong untuk mengekalkan token sedia ada.",
         "data": {
           "bridge_url": "URL Jambatan",
-          "api_token": "Token Bearer"
+          "api_token": "Token Bearer (pilihan)"
         }
       }
     },
@@ -76,19 +76,35 @@
       }
     }
   },
+  "entity": {
+    "ai_task": {
+      "ai_task": {
+        "name": "Tugas AI"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Antigravity bersambung"
+      }
+    },
+    "sensor": {
+      "requests_total": {
+        "name": "Permintaan"
+      },
+      "errors_total": {
+        "name": "Ralat"
+      },
+      "last_latency_ms": {
+        "name": "Masa respons terakhir"
+      }
+    }
+  },
   "selector": {
     "backend": {
       "options": {
         "auto": "Auto (Desktop jika aktif, atau CLI)",
         "desktop": "Antigravity Desktop",
         "cli": "Antigravity CLI (agy -p)"
-      }
-    },
-    "model": {
-      "options": {
-        "flash_lite": "Flash Lite (paling pantas, kuota terendah)",
-        "flash": "Flash (seimbang)",
-        "pro": "Pro (paling berkebolehan)"
       }
     }
   }

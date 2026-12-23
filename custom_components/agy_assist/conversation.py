@@ -10,7 +10,6 @@ from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.const import MATCH_ALL
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, device_registry as dr, intent
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AgyAssistConfigEntry
@@ -23,10 +22,12 @@ from .const import (
     DEFAULT_MODEL,
     DEFAULT_REUSE_CONVERSATION,
     DEFAULT_TIMEOUT,
-    DOMAIN,
     SUBENTRY_TYPE_PROFILE,
 )
 from .coordinator import AgyAssistBridgeError, AgyAssistCoordinator
+from .entity import build_device_info
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -86,20 +87,10 @@ class AgyAssistConversationEntity(conversation.ConversationEntity):
 
         if subentry is not None:
             self._attr_unique_id = f"{entry.entry_id}_{subentry.subentry_id}"
-            device_name = subentry.title
-            identifier = f"{entry.entry_id}_{subentry.subentry_id}"
         else:
             self._attr_unique_id = entry.entry_id
-            device_name = entry.title
-            identifier = entry.entry_id
 
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, identifier)},
-            name=device_name,
-            manufacturer="Google Antigravity",
-            model="Assist Bridge",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = build_device_info(entry, subentry)
 
     @property
     def supported_languages(self) -> list[str] | Literal["*"]:

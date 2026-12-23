@@ -19,7 +19,7 @@
   "loggers": [
     "custom_components.agy_assist"
   ],
-  "quality_scale": "bronze",
+  "quality_scale": "silver",
   "requirements": [],
   "version": "0.3.0"
 }

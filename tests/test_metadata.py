@@ -24,6 +24,7 @@ def test_manifest_hassfest_order() -> None:
     assert keys[1] == "name"
     assert keys[2:] == sorted(keys[2:])
     assert manifest["domain"] == "agy_assist"
+    assert manifest["quality_scale"] == "silver"
 
 
 def test_translation_parity() -> None:

@@ -35,18 +35,20 @@ Follow the setup instructions in **[zubir2k/agy-bridge](https://github.com/zubir
 - **Windows System Tray (`AgyAssistBridge.exe`)** on the PC running Antigravity Desktop, or
 - **Docker (`ghcr.io/zubir2k/agy-bridge`)** on the host running `agy` CLI.
 
-### 2. Install the Home Assistant Integration
+### 2. Install the Home Assistant Integration (Marketplace / HACS)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zubir2k&repository=homeassistant-agy-assist&category=integration)
 
-Or copy `custom_components/agy_assist` into your Home Assistant `config/custom_components/agy_assist` directory and restart Home Assistant.
+1. Click the badge above, or open **Settings > Marketplace** (Home Assistant 2026.11+) / **HACS > Integrations** and add `https://github.com/zubir2k/homeassistant-agy-assist` as a custom repository (Category: **Integration**).
+2. Download **Antigravity Assist** and restart Home Assistant.
+3. Or copy `custom_components/agy_assist` into your Home Assistant `config/custom_components/agy_assist` directory and restart Home Assistant.
 
 ## Setup
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=agy_assist)
 
 1. Go to **Settings > Devices & services > Add integration** and search for **Antigravity Assist**.
-2. Enter your **Bridge URL** (e.g. `http://192.168.0.179:8766`) and **Bearer Token** (use **Copy Bridge URL & Token** from the `AgyAssistBridge.exe` tray menu).
+2. Enter your **Bridge URL** (e.g. `http://192.168.1.100:8766`) and **Bearer Token** (use **Copy Bridge URL & Token** from the `AgyAssistBridge.exe` tray menu).
 3. In Step 2, choose your **Backend**, **Model** (populated from the bridge), **Response timeout**, and **Reuse single conversation window**.
 4. Open **Settings > Voice assistants** and select your **Antigravity Assist** conversation agent.
    - Tip: Keep **Prefer handling commands locally** enabled so simple device commands run instantly on Home Assistant while complex queries go to Antigravity.
@@ -66,7 +68,7 @@ response_variable: result
 ## 🗑️ Removal
 
 1. Go to **Settings > Devices & services**, open **Antigravity Assist**, and click **Delete**.
-2. Remove the integration from **HACS** (or delete `custom_components/agy_assist`).
+2. Open **Settings > Marketplace** (Home Assistant 2026.11+) or **HACS**, find **Antigravity Assist**, and select **Remove** (or delete `custom_components/agy_assist`).
 3. Restart Home Assistant.
 
 ## 🎖️ Credits & Attribution

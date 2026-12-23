@@ -28,10 +28,10 @@
       },
       "reconfigure": {
         "title": "Reconfigure Antigravity Bridge",
-        "description": "Update the Bridge URL or Bearer token.",
+        "description": "Update the Bridge URL or Bearer token. Leave Bearer Token blank to keep the existing token.",
         "data": {
           "bridge_url": "Bridge URL",
-          "api_token": "Bearer Token"
+          "api_token": "Bearer Token (optional)"
         }
       }
     },
@@ -76,19 +76,35 @@
       }
     }
   },
+  "entity": {
+    "ai_task": {
+      "ai_task": {
+        "name": "AI Task"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Antigravity connected"
+      }
+    },
+    "sensor": {
+      "requests_total": {
+        "name": "Requests"
+      },
+      "errors_total": {
+        "name": "Errors"
+      },
+      "last_latency_ms": {
+        "name": "Last response time"
+      }
+    }
+  },
   "selector": {
     "backend": {
       "options": {
         "auto": "Auto (Desktop if running, else CLI)",
         "desktop": "Antigravity Desktop",
         "cli": "Antigravity CLI (agy -p)"
-      }
-    },
-    "model": {
-      "options": {
-        "flash_lite": "Flash Lite (fastest, lowest quota)",
-        "flash": "Flash (balanced)",
-        "pro": "Pro (most capable)"
       }
     }
   }

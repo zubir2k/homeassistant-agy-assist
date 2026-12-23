@@ -83,11 +83,17 @@ async def _validate_bridge(
             headers=headers,
             timeout=aiohttp.ClientTimeout(total=10),
         ) as resp:
-            if resp.status == 401:
+            if resp.status in (401, 403):
                 raise InvalidAuthError
             if resp.status != 200:
                 raise CannotConnectError
-            return await resp.json(content_type=None)
+            try:
+                data = await resp.json(content_type=None)
+            except (ValueError, aiohttp.ContentTypeError) as err:
+                raise CannotConnectError from err
+            if not isinstance(data, dict):
+                raise CannotConnectError
+            return data
     except (aiohttp.ClientError, TimeoutError) as err:
         raise CannotConnectError from err
 
@@ -108,15 +114,18 @@ async def _fetch_bridge_models(
         ) as resp:
             if resp.status == 200:
                 data = await resp.json(content_type=None)
-                models = data.get("models")
-                if isinstance(models, list) and models:
-                    return [str(m) for m in models]
-    except (aiohttp.ClientError, TimeoutError):
+                if isinstance(data, dict):
+                    models = data.get("models")
+                    if isinstance(models, list) and models:
+                        return [str(m) for m in models]
+    except (aiohttp.ClientError, TimeoutError, ValueError):
         pass
     return list(MODELS)
 
 
-def _model_options(models: list[str], current: str | None = None) -> list[SelectOptionDict]:
+def _model_options(
+    models: list[str], current: str | None = None
+) -> list[SelectOptionDict]:
     """Build SelectOptionDict list preserving any currently configured model."""
     ordered = list(models) if models else list(MODELS)
     if "default" not in ordered:
@@ -124,8 +133,7 @@ def _model_options(models: list[str], current: str | None = None) -> list[Select
     if current and current not in ordered:
         ordered.append(current)
     return [
-        SelectOptionDict(value=m, label=_MODEL_LABELS.get(m, m))
-        for m in ordered
+        SelectOptionDict(value=m, label=_MODEL_LABELS.get(m, m)) for m in ordered
     ]
 
 
@@ -204,7 +212,7 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
             bridge_url = user_input[CONF_BRIDGE_URL].strip().rstrip("/")
             api_token = user_input[CONF_API_TOKEN].strip()
 
-            await self.async_set_unique_id(bridge_url)
+            await self.async_set_unique_id(bridge_url.lower())
             self._abort_if_unique_id_configured()
 
             session = async_get_clientsession(self.hass)
@@ -284,7 +292,14 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             bridge_url = user_input[CONF_BRIDGE_URL].strip().rstrip("/")
-            api_token = user_input[CONF_API_TOKEN].strip()
+            new_token = str(user_input.get(CONF_API_TOKEN) or "").strip()
+            api_token = new_token or str(reconfigure_entry.data[CONF_API_TOKEN])
+            new_uid = bridge_url.lower()
+
+            if new_uid != (reconfigure_entry.unique_id or "").lower():
+                await self.async_set_unique_id(new_uid)
+                self._abort_if_unique_id_configured()
+
             session = async_get_clientsession(self.hass)
             try:
                 await _validate_bridge(session, bridge_url, api_token)
@@ -298,6 +313,7 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
             else:
                 return self.async_update_reload_and_abort(
                     reconfigure_entry,
+                    unique_id=new_uid,
                     data_updates={
                         CONF_BRIDGE_URL: bridge_url,
                         CONF_API_TOKEN: api_token,
@@ -312,7 +328,7 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
                         CONF_BRIDGE_URL, DEFAULT_BRIDGE_URL
                     ),
                 ): TextSelector(TextSelectorConfig(type=TextSelectorType.URL)),
-                vol.Required(CONF_API_TOKEN): TextSelector(
+                vol.Optional(CONF_API_TOKEN): TextSelector(
                     TextSelectorConfig(type=TextSelectorType.PASSWORD)
                 ),
             }

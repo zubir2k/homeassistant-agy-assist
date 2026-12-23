@@ -12,7 +12,6 @@ import aiohttp
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
@@ -61,6 +60,7 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
             update_interval=HEALTH_SCAN_INTERVAL,
         )
         self.profile_stats: dict[str, ProfileStats] = {}
+        self._was_reachable: bool | None = None
 
     def get_stats(self, profile_id: str) -> ProfileStats:
         """Return or initialize stats for a profile."""
@@ -88,14 +88,30 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
             ) as resp:
                 if resp.status == 200:
                     data = await resp.json(content_type=None)
-                    return AgyBridgeHealth(
-                        reachable=True,
-                        antigravity_running=bool(data.get("antigravity_running", False)),
-                        default_model=data.get("default_model"),
-                        profile_stats=dict(self.profile_stats),
-                    )
-        except (aiohttp.ClientError, TimeoutError):
+                    if isinstance(data, dict):
+                        if self._was_reachable is False:
+                            _LOGGER.info(
+                                "Antigravity bridge is reachable again (%s)",
+                                self.bridge_url,
+                            )
+                        self._was_reachable = True
+                        return AgyBridgeHealth(
+                            reachable=True,
+                            antigravity_running=bool(
+                                data.get("antigravity_running", False)
+                            ),
+                            default_model=data.get("default_model"),
+                            profile_stats=dict(self.profile_stats),
+                        )
+        except (aiohttp.ClientError, TimeoutError, ValueError):
             pass
+
+        if self._was_reachable is not False:
+            _LOGGER.warning(
+                "Antigravity bridge is currently unreachable (%s)",
+                self.bridge_url,
+            )
+        self._was_reachable = False
 
         return AgyBridgeHealth(
             reachable=False,
@@ -147,28 +163,46 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
                 headers=headers,
                 timeout=aiohttp.ClientTimeout(total=timeout_seconds + 15),
             ) as resp:
-                if resp.status == 401:
+                if resp.status in (401, 403):
                     stats.errors_total += 1
                     self._push_stats()
-                    raise ConfigEntryAuthFailed("Invalid Bearer token")
+                    self.config_entry.async_start_reauth(self.hass)
+                    raise AgyAssistBridgeError(
+                        "Invalid Bearer token. Please re-authenticate Antigravity Assist."
+                    )
 
-                data = await resp.json(content_type=None)
+                try:
+                    data = await resp.json(content_type=None)
+                except (ValueError, aiohttp.ContentTypeError) as err:
+                    stats.errors_total += 1
+                    self._push_stats()
+                    raise AgyAssistBridgeError(
+                        f"Antigravity bridge returned an invalid response (HTTP {resp.status})."
+                    ) from err
+
                 if resp.status != 200:
                     stats.errors_total += 1
                     self._push_stats()
                     error_msg = (
                         data.get("error")
-                        if isinstance(data, dict)
+                        if isinstance(data, dict) and data.get("error")
                         else f"HTTP {resp.status}"
                     )
                     raise AgyAssistBridgeError(
                         f"Antigravity could not process the request: {error_msg}"
                     )
 
+                if not isinstance(data, dict):
+                    stats.errors_total += 1
+                    self._push_stats()
+                    raise AgyAssistBridgeError(
+                        f"Antigravity bridge returned an unexpected payload (HTTP {resp.status})."
+                    )
+
                 stats.last_latency_ms = int((time.monotonic() - start) * 1000)
                 self._push_stats()
                 return data
-        except ConfigEntryAuthFailed:
+        except AgyAssistBridgeError:
             raise
         except TimeoutError as err:
             stats.errors_total += 1

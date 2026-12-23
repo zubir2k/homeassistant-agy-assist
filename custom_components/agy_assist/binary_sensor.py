@@ -9,13 +9,15 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import AgyAssistConfigEntry
-from .const import DOMAIN, SUBENTRY_TYPE_PROFILE
+from .const import SUBENTRY_TYPE_PROFILE
 from .coordinator import AgyAssistCoordinator
+from .entity import build_device_info
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -48,7 +50,7 @@ class AgyBridgeConnectedBinarySensor(
     """Indicates whether the Antigravity Desktop bridge and app are connected."""
 
     _attr_has_entity_name = True
-    _attr_name = "Antigravity connected"
+    _attr_translation_key = "connected"
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
 
@@ -62,20 +64,10 @@ class AgyBridgeConnectedBinarySensor(
         entry = coordinator.config_entry
         if subentry is not None:
             self._attr_unique_id = f"{entry.entry_id}_{subentry.subentry_id}_connected"
-            device_name = subentry.title
-            identifier = f"{entry.entry_id}_{subentry.subentry_id}"
         else:
             self._attr_unique_id = f"{entry.entry_id}_connected"
-            device_name = entry.title
-            identifier = entry.entry_id
 
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, identifier)},
-            name=device_name,
-            manufacturer="Google Antigravity",
-            model="Assist Bridge",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = build_device_info(entry, subentry)
 
     @property
     def is_on(self) -> bool:

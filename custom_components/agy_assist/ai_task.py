@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 import base64
+import binascii
+from collections.abc import Mapping
 import json
 from typing import Any
 
@@ -11,7 +12,6 @@ from homeassistant.components import ai_task, conversation
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AgyAssistConfigEntry
@@ -22,10 +22,12 @@ from .const import (
     DEFAULT_BACKEND,
     DEFAULT_MODEL,
     DEFAULT_TIMEOUT,
-    DOMAIN,
     SUBENTRY_TYPE_PROFILE,
 )
 from .coordinator import AgyAssistBridgeError, AgyAssistCoordinator
+from .entity import build_device_info
+
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
@@ -101,7 +103,7 @@ class AgyAssistAITaskEntity(ai_task.AITaskEntity):
     """Antigravity Desktop AI Task entity."""
 
     _attr_has_entity_name = True
-    _attr_name = "AI Task"
+    _attr_translation_key = "ai_task"
     _attr_supported_features = (
         ai_task.AITaskEntityFeature.GENERATE_DATA
         | ai_task.AITaskEntityFeature.GENERATE_IMAGE
@@ -120,25 +122,18 @@ class AgyAssistAITaskEntity(ai_task.AITaskEntity):
 
         if subentry is not None:
             self._attr_unique_id = f"{entry.entry_id}_{subentry.subentry_id}_ai_task"
-            device_name = subentry.title
-            identifier = f"{entry.entry_id}_{subentry.subentry_id}"
         else:
             self._attr_unique_id = f"{entry.entry_id}_ai_task"
-            device_name = entry.title
-            identifier = entry.entry_id
 
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, identifier)},
-            name=device_name,
-            manufacturer="Google Antigravity",
-            model="Assist Bridge",
-            entry_type=DeviceEntryType.SERVICE,
-        )
+        self._attr_device_info = build_device_info(entry, subentry)
 
     @property
     def _profile_config(self) -> Mapping[str, Any]:
-        """Return profile settings from subentry or legacy entry options."""
+        """Return live profile settings from subentry or legacy entry options."""
         if self.subentry is not None:
+            live = self.entry.subentries.get(self.subentry.subentry_id)
+            if live is not None:
+                return live.data
             return self.subentry.data
         return self.entry.options
 
@@ -234,9 +229,18 @@ class AgyAssistAITaskEntity(ai_task.AITaskEntity):
         b64 = str(data.get("image_base64") or "").strip()
         if not b64:
             raise HomeAssistantError("Antigravity did not return image data.")
+        if b64.startswith("data:") and "," in b64:
+            b64 = b64.split(",", 1)[1]
+
+        try:
+            image_bytes = base64.b64decode(b64, validate=True)
+        except (binascii.Error, ValueError) as err:
+            raise HomeAssistantError(
+                "Antigravity returned invalid base64 image data."
+            ) from err
 
         return ai_task.GenImageTaskResult(
-            image_data=base64.b64decode(b64),
+            image_data=image_bytes,
             conversation_id=chat_log.conversation_id,
             mime_type=str(data.get("mime_type") or "image/png"),
         )
