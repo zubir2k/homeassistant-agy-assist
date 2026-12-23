@@ -34,11 +34,9 @@ jobs:
       - name: Set up Python ${{ matrix.python-version }}
         run: uv python install ${{ matrix.python-version }}
       - name: Run pytest
-        run: >-
-          uv run --python ${{ matrix.python-version }}
-          --with pytest
-          --with pytest-homeassistant-custom-component
-          --with hassil
-          --with home-assistant-intents
-          --with aiohttp
-          pytest
+        run: |
+          uv venv --python ${{ matrix.python-version }}
+          uv pip install pytest pytest-homeassistant-custom-component aiohttp
+          .venv/bin/python -c "import json, pathlib, homeassistant; base = pathlib.Path(homeassistant.__file__).parent / 'components'; reqs = [r for comp in ('conversation', 'ai_task', 'intent') for r in json.loads((base / comp / 'manifest.json').read_text()).get('requirements', [])]; print('\n'.join(reqs))" > /tmp/ha-reqs.txt
+          if [ -s /tmp/ha-reqs.txt ]; then uv pip install -r /tmp/ha-reqs.txt; fi
+          .venv/bin/pytest
