@@ -1,0 +1,25 @@
+{
+  "domain": "agy_assist",
+  "name": "Antigravity Assist",
+  "categories": [
+    "ai_voice",
+    "local_services"
+  ],
+  "codeowners": [
+    "@zubir2k"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "conversation"
+  ],
+  "documentation": "https://github.com/zubir2k/homeassistant-agy-assist",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/zubir2k/homeassistant-agy-assist/issues",
+  "loggers": [
+    "custom_components.agy_assist"
+  ],
+  "quality_scale": "bronze",
+  "requirements": [],
+  "version": "0.3.0"
+}

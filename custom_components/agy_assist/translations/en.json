@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Antigravity Assist Bridge",
+        "description": "Requires agy-bridge running on the same machine as Antigravity Desktop or agy CLI.",
+        "data": {
+          "bridge_url": "Bridge URL",
+          "api_token": "Bearer Token"
+        }
+      },
+      "profile": {
+        "title": "Configure Default Profile",
+        "description": "Select the backend and model from the connected Antigravity bridge.",
+        "data": {
+          "backend": "Backend",
+          "model": "Model",
+          "timeout": "Response timeout",
+          "reuse_conversation": "Reuse single conversation window"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Antigravity Bridge",
+        "description": "Enter the new Bearer token for {bridge_url}.",
+        "data": {
+          "api_token": "Bearer Token"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Antigravity Bridge",
+        "description": "Update the Bridge URL or Bearer token.",
+        "data": {
+          "bridge_url": "Bridge URL",
+          "api_token": "Bearer Token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the Antigravity bridge. Ensure it is running and reachable.",
+      "invalid_auth": "Invalid Bearer token.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This Antigravity bridge is already configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Bridge configuration updated."
+    }
+  },
+  "config_subentries": {
+    "profile": {
+      "initiate_flow": {
+        "user": "Add model profile"
+      },
+      "entry_type": "Model profile",
+      "step": {
+        "user": {
+          "title": "Add Antigravity Model Profile",
+          "data": {
+            "name": "Profile name",
+            "backend": "Backend",
+            "model": "Model tier",
+            "timeout": "Response timeout",
+            "reuse_conversation": "Reuse single conversation window"
+          }
+        },
+        "reconfigure": {
+          "title": "Reconfigure Model Profile",
+          "data": {
+            "name": "Profile name",
+            "backend": "Backend",
+            "model": "Model tier",
+            "timeout": "Response timeout",
+            "reuse_conversation": "Reuse single conversation window"
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "backend": {
+      "options": {
+        "auto": "Auto (Desktop if running, else CLI)",
+        "desktop": "Antigravity Desktop",
+        "cli": "Antigravity CLI (agy -p)"
+      }
+    },
+    "model": {
+      "options": {
+        "flash_lite": "Flash Lite (fastest, lowest quota)",
+        "flash": "Flash (balanced)",
+        "pro": "Pro (most capable)"
+      }
+    }
+  }
+}

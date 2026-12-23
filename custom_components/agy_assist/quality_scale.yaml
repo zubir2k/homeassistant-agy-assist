@@ -1,0 +1,49 @@
+rules:
+  action-setup:
+    status: exempt
+    comment: Integration exposes a conversation entity without custom service actions.
+  appropriate-polling:
+    status: exempt
+    comment: On-demand conversation requests only; no background polling coordinator.
+  brands:
+    status: todo
+    comment: Add custom_components/agy_assist/brand/ PNG assets before HACS default submission.
+  common-modules:
+    status: done
+  config-flow-test-coverage:
+    status: done
+  config-flow:
+    status: done
+  dependency-transparency:
+    status: done
+  docs-actions:
+    status: exempt
+    comment: No custom service actions.
+  docs-high-level-description:
+    status: done
+  docs-installation-instructions:
+    status: done
+  docs-removal-instructions:
+    status: done
+  docs-use-cases:
+    status: done
+  has-entity-name:
+    status: done
+  log-when-unavailable:
+    status: done
+  parallel-updates:
+    status: exempt
+    comment: Conversation entities handle requests concurrently via aiohttp.
+  reauthentication-flow:
+    status: todo
+    comment: Reauth flow can be added if bridge token rotation is needed.
+  runtime-data:
+    status: exempt
+    comment: ConfigEntry data and options are read directly by the conversation entity.
+  test-before-configure:
+    status: done
+  test-before-setup:
+    status: exempt
+    comment: Bridge may be offline when PC is asleep during HA startup; errors are handled per request.
+  unique-config-entry:
+    status: done

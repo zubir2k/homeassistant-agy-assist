@@ -1,0 +1,95 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sambung ke Jambatan Antigravity Assist",
+        "description": "Memerlukan agy-bridge dijalankan pada mesin yang sama dengan Antigravity Desktop atau agy CLI.",
+        "data": {
+          "bridge_url": "URL Jambatan",
+          "api_token": "Token Bearer"
+        }
+      },
+      "profile": {
+        "title": "Konfigurasi Profil Lalai",
+        "description": "Pilih pelayan belakang dan model daripada jambatan Antigravity yang disambungkan.",
+        "data": {
+          "backend": "Pelayan belakang",
+          "model": "Model",
+          "timeout": "Had masa respons",
+          "reuse_conversation": "Guna semula satu tetingkap perbualan"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Sahkan Semula Jambatan Antigravity",
+        "description": "Masukkan token Bearer baharu untuk {bridge_url}.",
+        "data": {
+          "api_token": "Token Bearer"
+        }
+      },
+      "reconfigure": {
+        "title": "Konfigurasi Semula Jambatan Antigravity",
+        "description": "Kemas kini URL Jambatan atau token Bearer.",
+        "data": {
+          "bridge_url": "URL Jambatan",
+          "api_token": "Token Bearer"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Gagal menyambung ke jambatan Antigravity. Pastikan ia sedang berjalan dan boleh dicapai.",
+      "invalid_auth": "Token Bearer tidak sah.",
+      "unknown": "Ralat tidak dijangka telah berlaku."
+    },
+    "abort": {
+      "already_configured": "Jambatan Antigravity ini telah pun dikonfigurasikan.",
+      "reauth_successful": "Pengesahan semula berjaya.",
+      "reconfigure_successful": "Konfigurasi jambatan telah dikemas kini."
+    }
+  },
+  "config_subentries": {
+    "profile": {
+      "initiate_flow": {
+        "user": "Tambah profil model"
+      },
+      "entry_type": "Profil model",
+      "step": {
+        "user": {
+          "title": "Tambah Profil Model Antigravity",
+          "data": {
+            "name": "Nama profil",
+            "backend": "Pelayan belakang",
+            "model": "Tahap model",
+            "timeout": "Had masa respons",
+            "reuse_conversation": "Guna semula satu tetingkap perbualan"
+          }
+        },
+        "reconfigure": {
+          "title": "Konfigurasi Semula Profil Model",
+          "data": {
+            "name": "Nama profil",
+            "backend": "Pelayan belakang",
+            "model": "Tahap model",
+            "timeout": "Had masa respons",
+            "reuse_conversation": "Guna semula satu tetingkap perbualan"
+          }
+        }
+      }
+    }
+  },
+  "selector": {
+    "backend": {
+      "options": {
+        "auto": "Auto (Desktop jika aktif, atau CLI)",
+        "desktop": "Antigravity Desktop",
+        "cli": "Antigravity CLI (agy -p)"
+      }
+    },
+    "model": {
+      "options": {
+        "flash_lite": "Flash Lite (paling pantas, kuota terendah)",
+        "flash": "Flash (seimbang)",
+        "pro": "Pro (paling berkebolehan)"
+      }
+    }
+  }
+}
