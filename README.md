@@ -10,7 +10,7 @@
 > Requires Home Assistant 2025.8 or newer. On Home Assistant 2026.11+ it installs from **Settings > Marketplace**.
 
 > [!IMPORTANT]
-> **Bridge Required (`agy-bridge`):** This integration requires **[agy-bridge](https://github.com/zubir2k/agy-bridge)** (`AgyAssistBridge.exe` on Windows or `ghcr.io/zubir2k/agy-bridge` Docker for `agy` CLI) running on the **same machine** as your Antigravity Desktop app or `agy` CLI.
+> **Bridge Required (`agy-bridge`):** This integration requires `agy-bridge` running on the **same machine** as your Antigravity Desktop app or `agy` CLI — via **[zubir2k/agy-bridge](https://github.com/zubir2k/agy-bridge)** (Windows `.exe` or Docker) or the **[zubir2k/ha-addon](https://github.com/zubir2k/ha-addon)** Home Assistant OS Add-on.
 
 > [!WARNING]
 > **Unofficial.** Desktop mode relies on Antigravity Desktop internals (`ConversationService`, `agentapi`, and daemon hub files) just like [agy-desktop-mcp](https://github.com/zubir2k/agy-desktop-mcp). An Antigravity update may change these internals.
@@ -29,11 +29,12 @@ Connects **Home Assistant Assist** and **AI Tasks** directly to your **Antigravi
 
 ## Installation
 
-### 1. Start `agy-bridge` (Required — Same Machine as Antigravity)
+### 1. Start `agy-bridge` (Required)
 
-Follow the setup instructions in **[zubir2k/agy-bridge](https://github.com/zubir2k/agy-bridge)** to start either:
-- **Windows System Tray (`AgyAssistBridge.exe`)** on the PC running Antigravity Desktop, or
-- **Docker (`ghcr.io/zubir2k/agy-bridge`)** on the host running `agy` CLI.
+Choose the option that matches where Antigravity runs:
+- **Home Assistant OS Add-on (no PC/NAS needed):** Add **[zubir2k/ha-addon](https://github.com/zubir2k/ha-addon)** to your HA Add-on Store and install **Antigravity Bridge (`agy-bridge`)**.
+- **Windows System Tray (`AgyAssistBridge.exe`):** Download from **[zubir2k/agy-bridge](https://github.com/zubir2k/agy-bridge)** and run on the PC hosting Antigravity Desktop.
+- **Docker (`ghcr.io/zubir2k/agy-bridge`):** Run on the Linux/NAS host where `agy` CLI is installed.
 
 ### 2. Install the Home Assistant Integration (Marketplace / HACS)
 
