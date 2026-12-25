@@ -10,7 +10,7 @@
 > Requires Home Assistant 2025.8 or newer. On Home Assistant 2026.11+ it installs from **Settings > Marketplace**.
 
 > [!IMPORTANT]
-> **Bridge Required (`agy-bridge`):** This integration requires `agy-bridge` running on the **same machine** as your Antigravity Desktop app or `agy` CLI — via **[zubir2k/agy-bridge](https://github.com/zubir2k/agy-bridge)** (Windows `.exe` or Docker) or the **[zubir2k/ha-addon](https://github.com/zubir2k/ha-addon)** Home Assistant OS Add-on.
+> **Backend Required:** This integration connects to Antigravity via **[zubir2k/agy-bridge](https://github.com/zubir2k/agy-bridge)** (Windows `.exe`, macOS `.dmg`, or Docker), the **[zubir2k/ha-addon](https://github.com/zubir2k/ha-addon)** HAOS Add-on, or **[morhimi/ha-antigravity-app](https://github.com/morhimi/ha-antigravity-app)** (`:8120` REST API).
 
 > [!WARNING]
 > **Unofficial.** Desktop mode relies on Antigravity Desktop internals (`ConversationService`, `agentapi`, and daemon hub files) just like [agy-desktop-mcp](https://github.com/zubir2k/agy-desktop-mcp). An Antigravity update may change these internals.
@@ -25,15 +25,16 @@ Connects **Home Assistant Assist** and **AI Tasks** directly to your **Antigravi
 - **Dynamic Model Discovery**: Automatically populates available models from the connected `agy-bridge` instance.
 - **Model Profile Subentries**: Add multiple profiles (e.g. fast model for voice, reasoning model for AI Tasks) under one bridge connection.
 - **Single-Window or Fresh Chats**: Start fresh `Assist: <prompt>` chats or toggle **Reuse single conversation window** per profile.
-- **Health & Telemetry**: Includes `Antigravity connected` (`binary_sensor`) plus `Requests`, `Errors`, and `Last response time` diagnostic sensors.
+- **Health & Quota Telemetry**: Includes `Antigravity connected` (`binary_sensor`), `Requests`, `Errors`, `Last response time` diagnostic sensors, and **Account Quota `%` sensors** (Gemini 5h/Weekly & Claude/GPT 5h/Weekly remaining).
 
 ## Installation
 
-### 1. Start `agy-bridge` (Required)
+### 1. Start a Backend (Required)
 
 Choose the option that matches where Antigravity runs:
-- **Home Assistant OS Add-on (no PC/NAS needed):** Add **[zubir2k/ha-addon](https://github.com/zubir2k/ha-addon)** to your HA Add-on Store and install **Antigravity Bridge (`agy-bridge`)**.
-- **Windows System Tray (`AgyAssistBridge.exe`):** Download from **[zubir2k/agy-bridge](https://github.com/zubir2k/agy-bridge)** and run on the PC hosting Antigravity Desktop.
+- **Home Assistant OS Add-on (`morhimi/ha-antigravity-app`, `:8120`):** If you already run **[morhimi/ha-antigravity-app](https://github.com/morhimi/ha-antigravity-app)**, `homeassistant-agy-assist` auto-detects it at `http://68eea963-antigravity:8120` (no extra bridge add-on or token needed by default; supports Assist, `ai_task.generate_data`, and quota sensors).
+- **Home Assistant OS Add-on (`zubir2k/ha-addon`, `:8766`):** Add **[zubir2k/ha-addon](https://github.com/zubir2k/ha-addon)** to your HA Add-on Store and install **Antigravity Bridge (`agy-bridge`)**.
+- **Windows / macOS Desktop (`zubir2k/agy-bridge`):** Download `AgyAssistBridge-windows.zip` or `AgyAssistBridge-macos.dmg` from **[zubir2k/agy-bridge](https://github.com/zubir2k/agy-bridge)** and run on the machine hosting Antigravity Desktop.
 - **Docker (`ghcr.io/zubir2k/agy-bridge`):** Run on the Linux/NAS host where `agy` CLI is installed.
 
 ### 2. Install the Home Assistant Integration (Marketplace / HACS)
