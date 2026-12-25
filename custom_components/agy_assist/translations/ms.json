@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Sambung ke Jambatan Antigravity Assist",
-        "description": "Memerlukan agy-bridge dijalankan pada mesin yang sama dengan Antigravity Desktop atau agy CLI.",
+        "description": "Menyambung ke agy-bridge (:8766) atau morhimi/ha-antigravity-app (:8120). Biarkan Token Bearer kosong jika titik akhir anda tidak memerlukannya.",
         "data": {
           "bridge_url": "URL Jambatan",
           "api_token": "Token Bearer"

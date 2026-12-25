@@ -1,4 +1,4 @@
-"""Coordinator and shared bridge client for Antigravity Desktop Assist."""
+"""Coordinator and shared bridge client for Antigravity Assist."""
 
 from __future__ import annotations
 
@@ -12,10 +12,18 @@ import aiohttp
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
-from .const import CONF_API_TOKEN, CONF_BRIDGE_URL, DOMAIN
+from .const import (
+    BRIDGE_TYPE_AGY_BRIDGE,
+    BRIDGE_TYPE_HA_ANTIGRAVITY_APP,
+    CONF_API_TOKEN,
+    CONF_BRIDGE_TYPE,
+    CONF_BRIDGE_URL,
+    DOMAIN,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,7 +68,7 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
             update_interval=HEALTH_SCAN_INTERVAL,
         )
         self.profile_stats: dict[str, ProfileStats] = {}
-        self._was_reachable: bool | None = None
+        self._ha_app_sessions: dict[str, str] = {}
 
     def get_stats(self, profile_id: str) -> ProfileStats:
         """Return or initialize stats for a profile."""
@@ -75,11 +83,24 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
 
     @property
     def api_token(self) -> str:
-        """Return configured Bearer token."""
-        return str(self.config_entry.data[CONF_API_TOKEN])
+        """Return configured Bearer token (may be empty for ha-antigravity-app)."""
+        return str(self.config_entry.data.get(CONF_API_TOKEN) or "").strip()
+
+    @property
+    def bridge_type(self) -> str:
+        """Return detected bridge type."""
+        return str(
+            self.config_entry.data.get(CONF_BRIDGE_TYPE, BRIDGE_TYPE_AGY_BRIDGE)
+        )
+
+    def _auth_headers(self) -> dict[str, str]:
+        """Return Authorization header only when a token is configured."""
+        if self.api_token:
+            return {"Authorization": f"Bearer {self.api_token}"}
+        return {}
 
     async def _async_update_data(self) -> AgyBridgeHealth:
-        """Poll /health on the PC bridge."""
+        """Poll /health on agy-bridge or ha-antigravity-app."""
         session = async_get_clientsession(self.hass)
         try:
             async with session.get(
@@ -88,30 +109,18 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
             ) as resp:
                 if resp.status == 200:
                     data = await resp.json(content_type=None)
-                    if isinstance(data, dict):
-                        if self._was_reachable is False:
-                            _LOGGER.info(
-                                "Antigravity bridge is reachable again (%s)",
-                                self.bridge_url,
-                            )
-                        self._was_reachable = True
-                        return AgyBridgeHealth(
-                            reachable=True,
-                            antigravity_running=bool(
-                                data.get("antigravity_running", False)
-                            ),
-                            default_model=data.get("default_model"),
-                            profile_stats=dict(self.profile_stats),
-                        )
-        except (aiohttp.ClientError, TimeoutError, ValueError):
+                    if data.get("service") == "agy-api":
+                        running = bool(data.get("authenticated", True))
+                    else:
+                        running = bool(data.get("antigravity_running", False))
+                    return AgyBridgeHealth(
+                        reachable=True,
+                        antigravity_running=running,
+                        default_model=data.get("default_model"),
+                        profile_stats=dict(self.profile_stats),
+                    )
+        except (aiohttp.ClientError, TimeoutError):
             pass
-
-        if self._was_reachable is not False:
-            _LOGGER.warning(
-                "Antigravity bridge is currently unreachable (%s)",
-                self.bridge_url,
-            )
-        self._was_reachable = False
 
         return AgyBridgeHealth(
             reachable=False,
@@ -126,10 +135,53 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
         timeout_seconds: int,
         profile_id: str = "default",
     ) -> dict[str, Any]:
-        """Send a prompt to /v1/assist and update telemetry."""
+        """Send a prompt to /v1/assist (or /api/generate for ha-antigravity-app)."""
+        if self.bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP:
+            return await self._async_call_ha_app(payload, timeout_seconds, profile_id)
         return await self._async_post_json(
             "/v1/assist", payload, timeout_seconds, profile_id
         )
+
+    async def _async_call_ha_app(
+        self,
+        payload: dict[str, Any],
+        timeout_seconds: int,
+        profile_id: str,
+    ) -> dict[str, Any]:
+        """Translate request to morhimi/ha-antigravity-app /api/generate."""
+        meta = []
+        if payload.get("language"):
+            meta.append(f"language={payload['language']}")
+        if payload.get("area_name"):
+            meta.append(f"area={payload['area_name']}")
+        header = f"[Home Assistant Assist ({', '.join(meta)})]" if meta else "[Home Assistant Assist]"
+        prompt = (
+            f"{header}\n"
+            "Reply concisely in plain spoken-friendly text unless detailed formatting is requested.\n\n"
+            f"User: {payload['text']}"
+        )
+
+        body: dict[str, Any] = {
+            "prompt": prompt,
+            "timeout": timeout_seconds,
+        }
+        model = str(payload.get("model") or "").strip()
+        if model and model not in ("default", "flash_lite", "flash", "pro"):
+            body["model"] = model
+        if payload.get("reuse_conversation") and profile_id in self._ha_app_sessions:
+            body["conversation_id"] = self._ha_app_sessions[profile_id]
+
+        data = await self._async_post_json(
+            "/api/generate", body, timeout_seconds, profile_id
+        )
+        conv_id = data.get("conversation_id")
+        if payload.get("reuse_conversation") and conv_id:
+            self._ha_app_sessions[profile_id] = str(conv_id)
+
+        return {
+            "reply": str(data.get("response") or data.get("reply") or "").strip(),
+            "agy_conversation_id": conv_id,
+        }
 
     async def async_generate_image(
         self,
@@ -138,6 +190,10 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
         profile_id: str = "default",
     ) -> dict[str, Any]:
         """Send an image generation request to /v1/generate-image."""
+        if self.bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP:
+            raise AgyAssistBridgeError(
+                "Image generation requires agy-bridge (not supported by ha-antigravity-app :8120)."
+            )
         return await self._async_post_json(
             "/v1/generate-image", payload, timeout_seconds, profile_id
         )
@@ -151,7 +207,7 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
     ) -> dict[str, Any]:
         """Post JSON to the bridge and update per-profile telemetry."""
         session = async_get_clientsession(self.hass)
-        headers = {"Authorization": f"Bearer {self.api_token}"}
+        headers = self._auth_headers()
         stats = self.get_stats(profile_id)
         start = time.monotonic()
         stats.requests_total += 1
@@ -163,46 +219,28 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
                 headers=headers,
                 timeout=aiohttp.ClientTimeout(total=timeout_seconds + 15),
             ) as resp:
-                if resp.status in (401, 403):
+                if resp.status == 401:
                     stats.errors_total += 1
                     self._push_stats()
-                    self.config_entry.async_start_reauth(self.hass)
-                    raise AgyAssistBridgeError(
-                        "Invalid Bearer token. Please re-authenticate Antigravity Assist."
-                    )
+                    raise ConfigEntryAuthFailed("Invalid Bearer token")
 
-                try:
-                    data = await resp.json(content_type=None)
-                except (ValueError, aiohttp.ContentTypeError) as err:
-                    stats.errors_total += 1
-                    self._push_stats()
-                    raise AgyAssistBridgeError(
-                        f"Antigravity bridge returned an invalid response (HTTP {resp.status})."
-                    ) from err
-
+                data = await resp.json(content_type=None)
                 if resp.status != 200:
                     stats.errors_total += 1
                     self._push_stats()
                     error_msg = (
-                        data.get("error")
-                        if isinstance(data, dict) and data.get("error")
+                        data.get("error") or data.get("message")
+                        if isinstance(data, dict)
                         else f"HTTP {resp.status}"
                     )
                     raise AgyAssistBridgeError(
                         f"Antigravity could not process the request: {error_msg}"
                     )
 
-                if not isinstance(data, dict):
-                    stats.errors_total += 1
-                    self._push_stats()
-                    raise AgyAssistBridgeError(
-                        f"Antigravity bridge returned an unexpected payload (HTTP {resp.status})."
-                    )
-
                 stats.last_latency_ms = int((time.monotonic() - start) * 1000)
                 self._push_stats()
                 return data
-        except AgyAssistBridgeError:
+        except ConfigEntryAuthFailed:
             raise
         except TimeoutError as err:
             stats.errors_total += 1

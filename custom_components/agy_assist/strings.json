@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect to Antigravity Assist Bridge",
-        "description": "Requires agy-bridge running on the same machine as Antigravity Desktop or agy CLI.",
+        "description": "Connects to agy-bridge (:8766) or morhimi/ha-antigravity-app (:8120). Leave Bearer Token empty if your endpoint does not require one.",
         "data": {
           "bridge_url": "Bridge URL",
           "api_token": "Bearer Token"
