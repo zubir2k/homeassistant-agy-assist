@@ -222,7 +222,8 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
                 if resp.status == 401:
                     stats.errors_total += 1
                     self._push_stats()
-                    raise ConfigEntryAuthFailed("Invalid Bearer token")
+                    self.config_entry.async_start_reauth(self.hass)
+                    raise AgyAssistBridgeError("Invalid Bearer token")
 
                 data = await resp.json(content_type=None)
                 if resp.status != 200:
@@ -240,7 +241,7 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
                 stats.last_latency_ms = int((time.monotonic() - start) * 1000)
                 self._push_stats()
                 return data
-        except ConfigEntryAuthFailed:
+        except AgyAssistBridgeError:
             raise
         except TimeoutError as err:
             stats.errors_total += 1

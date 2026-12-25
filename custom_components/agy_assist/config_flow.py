@@ -96,7 +96,7 @@ async def _probe_health(
                     data.get("ok") is True or data.get("service") == "agy-api"
                 ):
                     return base_url
-    except (aiohttp.ClientError, TimeoutError):
+    except (aiohttp.ClientError, TimeoutError, AssertionError, ValueError):
         pass
     return None
 
@@ -134,10 +134,10 @@ async def _validate_single_url(
             headers=headers,
             timeout=aiohttp.ClientTimeout(total=6),
         ) as resp:
-            if resp.status == 401:
+            if resp.status in (401, 403):
                 raise InvalidAuthError
             if resp.status == 200:
-                data = await resp.json(content_type=None)
+                data = await resp.json()
                 return {
                     "bridge_type": BRIDGE_TYPE_AGY_BRIDGE,
                     "bridge_url": bridge_url,
@@ -145,7 +145,7 @@ async def _validate_single_url(
                 }
     except InvalidAuthError:
         raise
-    except (aiohttp.ClientError, TimeoutError) as err:
+    except (aiohttp.ClientError, TimeoutError, ValueError, AssertionError) as err:
         raise CannotConnectError from err
 
     # Fallback: check morhimi/ha-antigravity-app (/health with service == "agy-api")
@@ -332,7 +332,7 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
             else:
                 resolved_url = str(info["bridge_url"])
-                await self.async_set_unique_id(resolved_url)
+                await self.async_set_unique_id(resolved_url.lower())
                 self._abort_if_unique_id_configured()
 
                 self._bridge_url = resolved_url
@@ -372,13 +372,15 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
                 if self._bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP
                 else user_input[CONF_BACKEND]
             )
+            entry_data: dict[str, Any] = {
+                CONF_BRIDGE_URL: self._bridge_url,
+                CONF_API_TOKEN: self._api_token,
+            }
+            if self._bridge_type != BRIDGE_TYPE_AGY_BRIDGE:
+                entry_data[CONF_BRIDGE_TYPE] = self._bridge_type
             return self.async_create_entry(
                 title=DEFAULT_PROFILE_NAME,
-                data={
-                    CONF_BRIDGE_URL: self._bridge_url,
-                    CONF_API_TOKEN: self._api_token,
-                    CONF_BRIDGE_TYPE: self._bridge_type,
-                },
+                data=entry_data,
                 subentries=[
                     {
                         "subentry_type": SUBENTRY_TYPE_PROFILE,
@@ -415,7 +417,10 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             raw_url = user_input[CONF_BRIDGE_URL].strip().rstrip("/")
-            api_token = str(user_input.get(CONF_API_TOKEN) or "").strip()
+            entered_token = str(user_input.get(CONF_API_TOKEN) or "").strip()
+            api_token = entered_token or str(
+                reconfigure_entry.data.get(CONF_API_TOKEN) or ""
+            )
             session = async_get_clientsession(self.hass)
             try:
                 info = await _validate_bridge(session, raw_url, api_token)
@@ -427,13 +432,24 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
                 _LOGGER.exception("Unexpected error during reconfigure")
                 errors["base"] = "unknown"
             else:
+                new_url = str(info["bridge_url"])
+                await self.async_set_unique_id(new_url.lower())
+                self._abort_if_unique_id_configured(
+                    updates={
+                        CONF_BRIDGE_URL: new_url,
+                        CONF_API_TOKEN: api_token,
+                    }
+                )
+                updates: dict[str, Any] = {
+                    CONF_BRIDGE_URL: new_url,
+                    CONF_API_TOKEN: api_token,
+                }
+                if info["bridge_type"] != BRIDGE_TYPE_AGY_BRIDGE:
+                    updates[CONF_BRIDGE_TYPE] = info["bridge_type"]
                 return self.async_update_reload_and_abort(
                     reconfigure_entry,
-                    data_updates={
-                        CONF_BRIDGE_URL: info["bridge_url"],
-                        CONF_API_TOKEN: api_token,
-                        CONF_BRIDGE_TYPE: info["bridge_type"],
-                    },
+                    unique_id=new_url.lower(),
+                    data_updates=updates,
                 )
 
         schema = vol.Schema(
