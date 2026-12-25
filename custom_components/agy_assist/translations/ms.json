@@ -96,6 +96,18 @@
       },
       "last_latency_ms": {
         "name": "Masa respons terakhir"
+      },
+      "gemini_5h_remaining": {
+        "name": "Baki kuota Gemini 5 jam"
+      },
+      "gemini_weekly_remaining": {
+        "name": "Baki kuota Gemini mingguan"
+      },
+      "claude_gpt_5h_remaining": {
+        "name": "Baki kuota Claude/GPT 5 jam"
+      },
+      "claude_gpt_weekly_remaining": {
+        "name": "Baki kuota Claude/GPT mingguan"
       }
     }
   },

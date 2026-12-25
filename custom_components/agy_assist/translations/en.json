@@ -96,6 +96,18 @@
       },
       "last_latency_ms": {
         "name": "Last response time"
+      },
+      "gemini_5h_remaining": {
+        "name": "Gemini 5h quota remaining"
+      },
+      "gemini_weekly_remaining": {
+        "name": "Gemini weekly quota remaining"
+      },
+      "claude_gpt_5h_remaining": {
+        "name": "Claude/GPT 5h quota remaining"
+      },
+      "claude_gpt_weekly_remaining": {
+        "name": "Claude/GPT weekly quota remaining"
       }
     }
   },

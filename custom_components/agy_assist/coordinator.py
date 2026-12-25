@@ -47,6 +47,7 @@ class AgyBridgeHealth:
     antigravity_running: bool
     default_model: str | None
     profile_stats: dict[str, ProfileStats] = field(default_factory=dict)
+    usage_buckets: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 class AgyAssistBridgeError(Exception):
@@ -69,6 +70,8 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
         )
         self.profile_stats: dict[str, ProfileStats] = {}
         self._ha_app_sessions: dict[str, str] = {}
+        self._usage_buckets: dict[str, dict[str, Any]] = {}
+        self._last_usage_fetch: float = 0.0
 
     def get_stats(self, profile_id: str) -> ProfileStats:
         """Return or initialize stats for a profile."""
@@ -99,6 +102,31 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
             return {"Authorization": f"Bearer {self.api_token}"}
         return {}
 
+    async def _async_refresh_usage(self, session: aiohttp.ClientSession) -> None:
+        """Fetch account quota usage every 5 minutes without failing health."""
+        now = time.monotonic()
+        if self._usage_buckets and (now - self._last_usage_fetch) < 300:
+            return
+        self._last_usage_fetch = now
+        endpoint = (
+            "/api/usage"
+            if self.bridge_type == BRIDGE_TYPE_AGY_API
+            else "/v1/usage"
+        )
+        try:
+            async with session.get(
+                f"{self.bridge_url}{endpoint}",
+                headers=self._auth_headers(),
+                timeout=aiohttp.ClientTimeout(total=5),
+            ) as resp:
+                if resp.status == 200:
+                    data = await resp.json(content_type=None)
+                    buckets = data.get("buckets")
+                    if isinstance(buckets, dict):
+                        self._usage_buckets = buckets
+        except (aiohttp.ClientError, TimeoutError, ValueError):
+            pass
+
     async def _async_update_data(self) -> AgyBridgeHealth:
         """Poll /health on agy-bridge or ha-antigravity-app."""
         session = async_get_clientsession(self.hass)
@@ -113,11 +141,13 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
                         running = bool(data.get("authenticated", True))
                     else:
                         running = bool(data.get("antigravity_running", False))
+                    await self._async_refresh_usage(session)
                     return AgyBridgeHealth(
                         reachable=True,
                         antigravity_running=running,
                         default_model=data.get("default_model"),
                         profile_stats=dict(self.profile_stats),
+                        usage_buckets=dict(self._usage_buckets),
                     )
         except (aiohttp.ClientError, TimeoutError):
             pass
@@ -127,6 +157,7 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
             antigravity_running=False,
             default_model=None,
             profile_stats=dict(self.profile_stats),
+            usage_buckets=dict(self._usage_buckets),
         )
 
     async def async_call_assist(
@@ -267,5 +298,6 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
                 antigravity_running=current.antigravity_running,
                 default_model=current.default_model,
                 profile_stats=dict(self.profile_stats),
+                usage_buckets=dict(self._usage_buckets),
             )
         )
