@@ -17,8 +17,8 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
+    BRIDGE_TYPE_AGY_API,
     BRIDGE_TYPE_AGY_BRIDGE,
-    BRIDGE_TYPE_HA_ANTIGRAVITY_APP,
     CONF_API_TOKEN,
     CONF_BRIDGE_TYPE,
     CONF_BRIDGE_URL,
@@ -135,20 +135,20 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
         timeout_seconds: int,
         profile_id: str = "default",
     ) -> dict[str, Any]:
-        """Send a prompt to /v1/assist (or /api/generate for ha-antigravity-app)."""
-        if self.bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP:
-            return await self._async_call_ha_app(payload, timeout_seconds, profile_id)
+        """Send a prompt to /v1/assist (or /api/generate for agy-api)."""
+        if self.bridge_type == BRIDGE_TYPE_AGY_API:
+            return await self._async_call_agy_api(payload, timeout_seconds, profile_id)
         return await self._async_post_json(
             "/v1/assist", payload, timeout_seconds, profile_id
         )
 
-    async def _async_call_ha_app(
+    async def _async_call_agy_api(
         self,
         payload: dict[str, Any],
         timeout_seconds: int,
         profile_id: str,
     ) -> dict[str, Any]:
-        """Translate request to morhimi/ha-antigravity-app /api/generate."""
+        """Translate request to compatible /api/generate endpoint."""
         meta = []
         if payload.get("language"):
             meta.append(f"language={payload['language']}")
@@ -190,9 +190,9 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
         profile_id: str = "default",
     ) -> dict[str, Any]:
         """Send an image generation request to /v1/generate-image."""
-        if self.bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP:
+        if self.bridge_type == BRIDGE_TYPE_AGY_API:
             raise AgyAssistBridgeError(
-                "Image generation requires agy-bridge (not supported by ha-antigravity-app :8120)."
+                "Image generation requires agy-bridge (not supported by /api/generate)."
             )
         return await self._async_post_json(
             "/v1/generate-image", payload, timeout_seconds, profile_id

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Sambung ke Jambatan Antigravity Assist",
-        "description": "Menyambung ke agy-bridge (:8766) atau morhimi/ha-antigravity-app (:8120). Biarkan Token Bearer kosong jika titik akhir anda tidak memerlukannya.",
+        "description": "Masukkan URL jambatan Antigravity anda (:8766) atau API Antigravity tempatan yang serasi (:8120). Biarkan Token Bearer kosong jika tidak diperlukan.",
         "data": {
           "bridge_url": "URL Jambatan",
           "api_token": "Token Bearer"

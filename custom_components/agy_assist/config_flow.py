@@ -35,8 +35,8 @@ from homeassistant.helpers.selector import (
 
 from .const import (
     BACKENDS,
+    BRIDGE_TYPE_AGY_API,
     BRIDGE_TYPE_AGY_BRIDGE,
-    BRIDGE_TYPE_HA_ANTIGRAVITY_APP,
     CONF_API_TOKEN,
     CONF_BACKEND,
     CONF_BRIDGE_TYPE,
@@ -61,6 +61,8 @@ _LOGGER = logging.getLogger(__name__)
 _DISCOVERY_URLS = (
     "http://68eea963-antigravity:8120",
     "http://local-agy-bridge:8766",
+    "http://homeassistant.local:8120",
+    "http://homeassistant.local:8766",
     "http://127.0.0.1:8120",
     "http://127.0.0.1:8766",
 )
@@ -162,7 +164,7 @@ async def _validate_single_url(
                     if default_model and str(default_model) not in models:
                         models.append(str(default_model))
                     return {
-                        "bridge_type": BRIDGE_TYPE_HA_ANTIGRAVITY_APP,
+                        "bridge_type": BRIDGE_TYPE_AGY_API,
                         "bridge_url": bridge_url,
                         "models": models,
                     }
@@ -198,7 +200,7 @@ async def _fetch_bridge_models(
     """Fetch available models from /v1/models (agy-bridge) or /health (agy-api)."""
     base = bridge_url.rstrip("/")
     headers = {"Authorization": f"Bearer {api_token}"} if api_token else {}
-    if bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP:
+    if bridge_type == BRIDGE_TYPE_AGY_API:
         try:
             async with hass_session.get(
                 f"{base}/health",
@@ -369,7 +371,7 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             default_backend = (
                 "cli"
-                if self._bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP
+                if self._bridge_type == BRIDGE_TYPE_AGY_API
                 else user_input[CONF_BACKEND]
             )
             entry_data: dict[str, Any] = {
@@ -400,7 +402,7 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
 
         defaults = (
             {CONF_BACKEND: "cli"}
-            if self._bridge_type == BRIDGE_TYPE_HA_ANTIGRAVITY_APP
+            if self._bridge_type == BRIDGE_TYPE_AGY_API
             else None
         )
         return self.async_show_form(
