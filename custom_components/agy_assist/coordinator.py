@@ -124,7 +124,7 @@ class AgyAssistCoordinator(DataUpdateCoordinator[AgyBridgeHealth]):
                     buckets = data.get("buckets")
                     if isinstance(buckets, dict):
                         self._usage_buckets = buckets
-        except (aiohttp.ClientError, TimeoutError, ValueError):
+        except (aiohttp.ClientError, TimeoutError, ValueError, AssertionError):
             pass
 
     async def _async_update_data(self) -> AgyBridgeHealth:
