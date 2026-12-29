@@ -1,6 +1,7 @@
 ![Antigravity Assist](custom_components/agy_assist/brand/logo.png)
 
 [![GitHub Repo stars](https://raw.githubusercontent.com/zubir2k/homeassistant-agy-assist/badges/stars.svg)](https://github.com/zubir2k/homeassistant-agy-assist/stargazers)
+[![hacs_badge](https://raw.githubusercontent.com/zubir2k/homeassistant-agy-assist/badges/hacs-default.svg)](https://github.com/hacs/default)
 [![hacs_badge](https://raw.githubusercontent.com/zubir2k/homeassistant-agy-assist/badges/hacs-integration.svg)](https://github.com/hacs/integration)
 [![Download Count](https://raw.githubusercontent.com/zubir2k/homeassistant-agy-assist/badges/installs.svg)](https://analytics.home-assistant.io/)
 [![Buy](https://raw.githubusercontent.com/zubir2k/homeassistant-agy-assist/badges/belanja-coffee.svg)](https://zubirco.de/buymecoffee)
@@ -41,8 +42,8 @@ Choose the option that matches where Antigravity runs:
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=zubir2k&repository=homeassistant-agy-assist&category=integration)
 
-1. Click the badge above, or open **Settings > Marketplace** (Home Assistant 2026.11+) / **HACS > Integrations** and add `https://github.com/zubir2k/homeassistant-agy-assist` as a custom repository (Category: **Integration**).
-2. Download **Antigravity Assist** and restart Home Assistant.
+1. Open **Settings > Marketplace** (Home Assistant 2026.11+) or **HACS**, search for **Antigravity Assist**, and install it (or click the badge above; if it doesn't appear yet, add `https://github.com/zubir2k/homeassistant-agy-assist` as a custom repository of type **Integration** as a fallback).
+2. Restart Home Assistant.
 3. Or copy `custom_components/agy_assist` into your Home Assistant `config/custom_components/agy_assist` directory and restart Home Assistant.
 
 ## Setup

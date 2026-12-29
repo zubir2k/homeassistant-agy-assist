@@ -435,13 +435,15 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
             else:
                 new_url = str(info["bridge_url"])
-                await self.async_set_unique_id(new_url.lower())
-                self._abort_if_unique_id_configured(
-                    updates={
-                        CONF_BRIDGE_URL: new_url,
-                        CONF_API_TOKEN: api_token,
-                    }
-                )
+                new_uid = new_url.lower()
+                if new_uid != (reconfigure_entry.unique_id or "").lower():
+                    await self.async_set_unique_id(new_uid)
+                    self._abort_if_unique_id_configured(
+                        updates={
+                            CONF_BRIDGE_URL: new_url,
+                            CONF_API_TOKEN: api_token,
+                        }
+                    )
                 updates: dict[str, Any] = {
                     CONF_BRIDGE_URL: new_url,
                     CONF_API_TOKEN: api_token,
@@ -450,7 +452,7 @@ class AgyAssistConfigFlow(ConfigFlow, domain=DOMAIN):
                     updates[CONF_BRIDGE_TYPE] = info["bridge_type"]
                 return self.async_update_reload_and_abort(
                     reconfigure_entry,
-                    unique_id=new_url.lower(),
+                    unique_id=new_uid,
                     data_updates=updates,
                 )
 

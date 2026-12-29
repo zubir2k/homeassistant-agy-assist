@@ -1,7 +1,7 @@
 """Constants for the Antigravity Assist integration."""
 
 DOMAIN = "agy_assist"
-VERSION = "0.3.3"
+VERSION = "0.3.4"
 
 CONF_BRIDGE_URL = "bridge_url"
 CONF_API_TOKEN = "api_token"
