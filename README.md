@@ -80,7 +80,13 @@ response_variable: result
 
 ## 📢 Join us
 
-Join the Malaysian smart home community at [Home Assistant Malaysia](https://www.facebook.com/groups/homeassistantmalaysia).
+<a href="https://home-assistant.my">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/zubir2k/.github/main/assets/ha-malaysia-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/zubir2k/.github/main/assets/ha-malaysia.png">
+    <img alt="Home Assistant Malaysia" src="https://raw.githubusercontent.com/zubir2k/.github/main/assets/ha-malaysia.png" width="240">
+  </picture>
+</a>
 
 ## 📄 License
 
